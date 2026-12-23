@@ -50,6 +50,15 @@ jobs:
           echo "$SHELL_KEYSTORE_BASE64" | base64 -d > /tmp/shell.keystore
           echo "SHELL_KEYSTORE_FILE=/tmp/shell.keystore" >> "$GITHUB_ENV"
 
+      - name: Resolve signing key alias
+        if: ${{ env.SHELL_KEYSTORE_FILE != '' }}
+        run: |
+          ALIAS="$(keytool -list -keystore "$SHELL_KEYSTORE_FILE" -storetype PKCS12 -storepass "$SHELL_KEYSTORE_PASSWORD" | grep -i 'PrivateKeyEntry' | head -n 1 | cut -d',' -f1 | tr -d ' ')"
+          if [ -z "$ALIAS" ]; then
+            echo "::error::No private key entry found in keystore."
+            exit 1
+          fi
+          echo "SHELL_KEY_ALIAS=$ALIAS" >> "$GITHUB_ENV"
       - name: Validate optional release signing secrets
         shell: bash
         run: |
